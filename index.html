@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2S.do — Acceso con Animación Solar</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --emerald-dark: #0B4F32;
+      --emerald-mid: #10B981;
+      --emerald-light: #34D399;
+      --mint-glow: #A7F3D0;
+      --mint-bg: #ECFDF5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 20%, #ffffff 0%, #f0fdf8 55%, #dcfce7 100%);
+      color: #064e3b;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .bg-grid-dots {
+      background-image: radial-gradient(rgba(52, 211, 153, 0.25) 1.5px, transparent 1.5px);
+      background-size: 18px 18px;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseSun {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.45), 0 0 40px rgba(52, 211, 153, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 0 18px rgba(52, 211, 153, 0), 0 0 65px rgba(52, 211, 153, 0.55);
+      }
+    }
+
+    .sun-rays-spin {
+      transform-origin: center;
+      animation: spinSlow 24s linear infinite;
+    }
+
+    .sun-core-glow {
+      animation: pulseSun 3s ease-in-out infinite;
+    }
+
+    .brand-wordmark {
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+    }
+
+    .brand-wordmark.is-centered {
+      transform: translateX(-24px) scale(0.88);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sun-portal {
+      transition: all 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sun-portal.stage-logo {
+      width: 68px;
+      height: 68px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, #ffffff 10%, #6ee7b7 55%, #34d399 100%);
+      overflow: hidden;
+    }
+
+    .sun-portal.stage-form {
+      width: min(92vw, 430px);
+      min-height: 380px;
+      border-radius: 36px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(16px);
+      border: 2px solid rgba(52, 211, 153, 0.45);
+      box-shadow:
+        0 20px 60px -15px rgba(11, 79, 50, 0.16),
+        0 0 0 12px rgba(167, 243, 208, 0.28);
+      overflow: visible;
+    }
+
+    .form-content {
+      transition: opacity 0.4s ease 0.25s, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+    }
+
+    .form-content.hidden-state {
+      display: none;
+      opacity: 0;
+      transform: scale(0.95);
+    }
+
+    .form-content.visible-state {
+      display: block;
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .mini-brand-badge {
+      transition: opacity 0.5s ease 0.3s, transform 0.5s ease 0.3s;
+    }
+
+    .mini-brand-badge.hidden-state {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+
+    .mini-brand-badge.visible-state {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="relative flex flex-col justify-between min-h-screen antialiased selection:bg-emerald-200 selection:text-emerald-950">
+
+  <!-- Paso 0: Requisito de acceso a GPS al inicio -->
+  <div id="gpsGate" class="fixed inset-0 z-50 flex items-center justify-center px-4 bg-emerald-950/35 backdrop-blur-md">
+    <div class="w-full max-w-sm rounded-3xl bg-white/95 border-2 border-emerald-200 p-6 sm:p-7 shadow-2xl text-center space-y-5">
+      <div class="mx-auto w-14 h-14 rounded-full bg-emerald-100 border border-emerald-200 flex items-center justify-center text-emerald-600">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+      </div>
+
+      <div class="space-y-1.5">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-700">
+          Requisito obligatorio · 2S.do
+        </span>
+        <h2 class="text-xl font-bold text-emerald-950 tracking-tight">Activa tu ubicación GPS</h2>
+        <p class="text-xs sm:text-sm text-emerald-800/80 leading-relaxed">
+          Debes autorizar el acceso a tu ubicación GPS para continuar y acceder a la plataforma.
+        </p>
+      </div>
+
+      <p id="gpsError" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700"></p>
+
+      <div class="space-y-2">
+        <button
+          id="requestGpsBtn"
+          type="button"
+          class="w-full py-3.5 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-md shadow-emerald-500/25 transition active:scale-[0.99] flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="3 11 22 2 13 21 11 13 3 11"/>
+          </svg>
+          <span id="requestGpsText">Permitir ubicación GPS</span>
+        </button>
+
+        <button
+          id="localBypassBtn"
+          type="button"
+          class="hidden w-full py-2 px-3 rounded-xl text-xs font-semibold text-emerald-800 hover:bg-emerald-50 border border-emerald-200 transition"
+        >
+          Continuar en prueba local (sin HTTPS/GPS)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fondo decorativo -->
+  <div class="pointer-events-none fixed inset-0 overflow-hidden z-0">
+    <div class="bg-grid-dots absolute top-12 right-12 w-48 h-48 opacity-60 hidden sm:block"></div>
+    <div class="bg-grid-dots absolute bottom-16 left-10 w-36 h-36 opacity-50 hidden sm:block"></div>
+    <svg class="absolute right-0 bottom-0 w-full max-w-2xl h-auto opacity-65" viewBox="0 0 800 500" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M260 500C340 340 480 260 800 180V500H260Z" fill="url(#leafGrad1)" opacity="0.35"/>
+      <path d="M380 500C450 380 580 300 800 120" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
+      <path d="M320 500C430 330 560 220 800 80" stroke="#0B4F32" stroke-width="2" stroke-linecap="round" opacity="0.35"/>
+      <circle cx="520" cy="340" r="6" fill="#34D399"/>
+      <circle cx="660" cy="215" r="7" fill="#10B981"/>
+      <defs>
+        <linearGradient id="leafGrad1" x1="260" y1="500" x2="800" y2="180" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#A7F3D0"/>
+          <stop offset="1" stop-color="#34D399"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
+
+  <!-- Top Bar -->
+  <header class="relative z-10 w-full max-w-5xl mx-auto px-5 pt-5 flex items-center justify-between">
+    <div id="miniBadge" class="mini-brand-badge hidden-state flex items-center gap-2">
+      <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-emerald-100 border border-emerald-300">
+        <span class="w-3.5 h-3.5 rounded-full bg-emerald-400"></span>
+      </span>
+      <span class="text-lg font-extrabold tracking-tight text-emerald-500">2S<span class="text-emerald-400">.do</span></span>
+      <span id="gpsStatusBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-700">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        GPS verificado
+      </span>
+    </div>
+    <button
+      id="replayBtn"
+      type="button"
+      class="ml-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/90 hover:bg-white text-emerald-900 border border-emerald-200 shadow-sm transition active:scale-95"
+    >
+      <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+        <path d="M3 3v5h5"/>
+      </svg>
+      Repetir animación
+    </button>
+  </header>
+
+  <!-- Main Centered Stage -->
+  <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-8">
+    <div class="relative flex items-center justify-center w-full">
+
+      <div id="logoRow" class="flex items-center justify-center transition-all duration-700">
+        <div id="wordmarkLeft" class="brand-wordmark select-none flex items-baseline mr-1">
+          <span class="text-5xl sm:text-6xl font-extrabold tracking-tight text-emerald-400">2S.d</span>
+        </div>
+
+        <div id="sunPortal" class="sun-portal stage-logo sun-core-glow relative flex items-center justify-center p-0">
+          <svg id="sunRaysSvg" class="sun-rays-spin absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-700" viewBox="0 0 120 120" fill="none">
+            <g stroke="#34D399" stroke-width="4.5" stroke-linecap="round" opacity="0.85">
+              <line x1="60" y1="6" x2="60" y2="18"/>
+              <line x1="60" y1="102" x2="60" y2="114"/>
+              <line x1="6" y1="60" x2="18" y2="60"/>
+              <line x1="102" y1="60" x2="114" y2="60"/>
+              <line x1="21.8" y1="21.8" x2="30.3" y2="30.3"/>
+              <line x1="89.7" y1="89.7" x2="98.2" y2="98.2"/>
+              <line x1="98.2" y1="21.8" x2="89.7" y2="30.3"/>
+              <line x1="30.3" y1="89.7" x2="21.8" y2="98.2"/>
+              <line x1="39.3" y1="10.1" x2="43.9" y2="21.2"/>
+              <line x1="76.1" y1="98.8" x2="80.7" y2="109.9"/>
+              <line x1="10.1" y1="80.7" x2="21.2" y2="76.1"/>
+              <line x1="98.8" y1="43.9" x2="109.9" y2="39.3"/>
+              <line x1="80.7" y1="10.1" x2="76.1" y2="21.2"/>
+              <line x1="43.9" y1="98.8" x2="39.3" y2="109.9"/>
+              <line x1="10.1" y1="39.3" x2="21.2" y2="43.9"/>
+              <line x1="98.8" y1="76.1" x2="109.9" y2="80.7"/>
+            </g>
+          </svg>
+
+          <!-- Contenido del formulario -->
+          <div id="formContent" class="form-content hidden-state w-full p-6 sm:p-8 z-10">
+
+            <!-- Paso 1: Teléfono -->
+            <div id="stepPhone" class="space-y-4">
+              <div class="text-center space-y-1.5">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-700">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  Acceso rápido 2S.do
+                </div>
+                <h1 class="text-xl sm:text-2xl font-bold text-emerald-950 tracking-tight">
+                  Ingresa tu número de teléfono
+                </h1>
+                <p class="text-xs sm:text-sm text-emerald-800/75">
+                  Te enviaremos un código de acceso único para continuar.
+                </p>
+              </div>
+
+              <form id="phoneForm" class="space-y-4" novalidate>
+                <div>
+                  <label for="phoneInput" class="block text-xs font-semibold text-emerald-900 mb-1.5">
+                    Número móvil (República Dominicana)
+                  </label>
+                  <div class="flex items-center rounded-2xl border-2 border-emerald-200 focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-100 bg-white transition overflow-hidden">
+                    <span class="pl-3.5 pr-2.5 py-3 text-sm font-semibold text-emerald-900 bg-emerald-50/70 border-r border-emerald-100 select-none">
+                      🇩🇴 +1
+                    </span>
+                    <input
+                      id="phoneInput"
+                      type="tel"
+                      inputmode="numeric"
+                      autocomplete="tel-national"
+                      placeholder="(809) 555-0199"
+                      maxlength="14"
+                      class="w-full px-3.5 py-3 text-base font-semibold text-emerald-950 placeholder:text-emerald-300 focus:outline-none bg-transparent"
+                    />
+                  </div>
+                  <p id="phoneError" class="hidden mt-1.5 text-xs font-medium text-rose-600">
+                    Por favor ingresa un número válido de 10 dígitos (ej. 809-555-0199).
+                  </p>
+                </div>
+
+                <button
+                  type="submit"
+                  class="w-full py-3.5 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm sm:text-base shadow-md shadow-emerald-500/25 transition active:scale-[0.99] flex items-center justify-center gap-2"
+                >
+                  <span>Continuar</span>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                  </svg>
+                </button>
+              </form>
+
+              <!-- 3 Botones debajo del formulario: Google, Apple y Tomar foto -->
+              <div class="pt-1 space-y-2.5">
+                <div class="relative flex items-center justify-center">
+                  <div class="border-t border-emerald-200/80 w-full"></div>
+                  <span class="bg-white px-2.5 text-[11px] font-medium text-emerald-700/75 whitespace-nowrap">
+                    o continúa con
+                  </span>
+                  <div class="border-t border-emerald-200/80 w-full"></div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                  <!-- Botón 1: Google -->
+                  <button
+                    id="googleLoginBtn"
+                    type="button"
+                    aria-label="Inicio rápido con Google"
+                    class="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-white hover:bg-emerald-50/70 border border-emerald-200 shadow-sm transition active:scale-95"
+                  >
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82Z"/>
+                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24Z"/>
+                      <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09Z"/>
+                      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96Z"/>
+                    </svg>
+                    <span class="text-[11px] font-semibold text-emerald-950">Google</span>
+                  </button>
+
+                  <!-- Botón 2: Apple -->
+                  <button
+                    id="appleLoginBtn"
+                    type="button"
+                    aria-label="Inicio rápido con Apple"
+                    class="flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-white hover:bg-emerald-50/70 border border-emerald-200 shadow-sm transition active:scale-95"
+                  >
+                    <svg class="w-5 h-5 text-neutral-900" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z"/>
+                    </svg>
+                    <span class="text-[11px] font-semibold text-emerald-950">Apple</span>
+                  </button>
+
+                  <!-- Botón 3: Tomar foto / Cargar -->
+                  <label
+                    for="cedulaCameraInput"
+                    class="cursor-pointer flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-emerald-50/80 hover:bg-emerald-100/80 border border-emerald-300 shadow-sm transition active:scale-95"
+                  >
+                    <svg class="w-5 h-5 text-emerald-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                      <circle cx="12" cy="13" r="3"/>
+                    </svg>
+                    <span class="text-[11px] font-semibold text-emerald-900">Tomar foto</span>
+                    <input
+                      id="cedulaCameraInput"
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      class="hidden"
+                    />
+                  </label>
+                </div>
+
+                <p id="altAccessFeedback" class="hidden text-center text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-2.5 py-1.5"></p>
+              </div>
+            </div>
+
+            <!-- Paso 2: PIN -->
+            <div id="stepPin" class="hidden space-y-5">
+              <div class="text-center space-y-1.5">
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-700">
+                  Verificación SMS
+                </span>
+                <h2 class="text-xl font-bold text-emerald-950">Confirma tu código</h2>
+                <p class="text-xs sm:text-sm text-emerald-800/75">
+                  Enviado al <span id="displayPhone" class="font-semibold text-emerald-950"></span>
+                </p>
+              </div>
+
+              <form id="pinForm" class="space-y-4" novalidate>
+                <div class="flex justify-center gap-2.5">
+                  <input type="text" inputmode="numeric" maxlength="1" class="pin-box w-11 h-12 text-center text-lg font-bold rounded-xl border-2 border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-emerald-950" aria-label="Dígito 1" />
+                  <input type="text" inputmode="numeric" maxlength="1" class="pin-box w-11 h-12 text-center text-lg font-bold rounded-xl border-2 border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-emerald-950" aria-label="Dígito 2" />
+                  <input type="text" inputmode="numeric" maxlength="1" class="pin-box w-11 h-12 text-center text-lg font-bold rounded-xl border-2 border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-emerald-950" aria-label="Dígito 3" />
+                  <input type="text" inputmode="numeric" maxlength="1" class="pin-box w-11 h-12 text-center text-lg font-bold rounded-xl border-2 border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-emerald-950" aria-label="Dígito 4" />
+                </div>
+                <p id="pinError" class="hidden text-center text-xs font-medium text-rose-600">
+                  Ingresa los 4 dígitos del código.
+                </p>
+                <div class="flex gap-2.5">
+                  <button
+                    id="backToPhoneBtn"
+                    type="button"
+                    class="px-4 py-3 rounded-2xl border border-emerald-200 text-emerald-800 font-semibold text-sm hover:bg-emerald-50 transition"
+                  >
+                    Atrás
+                  </button>
+                  <button
+                    type="submit"
+                    class="flex-1 py-3 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-md shadow-emerald-500/25 transition"
+                  >
+                    Entrar a mi cuenta
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Paso 3: Bienvenida -->
+            <div id="stepWelcome" class="hidden space-y-4 text-center">
+              <div class="mx-auto w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 6 9 17l-5-5"/>
+                </svg>
+              </div>
+              <div class="space-y-1">
+                <h2 class="text-xl font-bold text-emerald-950">¡Bienvenido a 2S.do!</h2>
+                <p class="text-xs sm:text-sm text-emerald-800/80">
+                  Acceso activo con <span id="welcomePhone" class="font-semibold text-emerald-950"></span>.
+                </p>
+                <p id="welcomeCoords" class="text-[11px] text-emerald-700/80"></p>
+              </div>
+              <button
+                id="resetFlowBtn"
+                type="button"
+                class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline underline-offset-2"
+              >
+                Volver al inicio
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 w-full max-w-5xl mx-auto px-5 pb-5 flex items-center justify-between text-xs">
+    <span class="text-emerald-800/60">Crecimiento sostenible · República Dominicana</span>
+    <div class="flex items-center gap-2 font-bold tracking-wider text-[11px]" style="color: #0B4F32;">
+      <span>PART OF <span class="font-extrabold">DOS-S FINTECH</span></span>
+    </div>
+  </footer>
+
+  <script>
+    const gpsGate = document.getElementById('gpsGate');
+    const requestGpsBtn = document.getElementById('requestGpsBtn');
+    const requestGpsText = document.getElementById('requestGpsText');
+    const localBypassBtn = document.getElementById('localBypassBtn');
+    const gpsError = document.getElementById('gpsError');
+    const gpsStatusBadge = document.getElementById('gpsStatusBadge');
+    const welcomeCoords = document.getElementById('welcomeCoords');
+
+    const wordmarkLeft = document.getElementById('wordmarkLeft');
+    const sunPortal = document.getElementById('sunPortal');
+    const sunRaysSvg = document.getElementById('sunRaysSvg');
+    const formContent = document.getElementById('formContent');
+    const miniBadge = document.getElementById('miniBadge');
+    const replayBtn = document.getElementById('replayBtn');
+
+    const stepPhone = document.getElementById('stepPhone');
+    const stepPin = document.getElementById('stepPin');
+    const stepWelcome = document.getElementById('stepWelcome');
+
+    const phoneForm = document.getElementById('phoneForm');
+    const phoneInput = document.getElementById('phoneInput');
+    const phoneError = document.getElementById('phoneError');
+
+    const googleLoginBtn = document.getElementById('googleLoginBtn');
+    const appleLoginBtn = document.getElementById('appleLoginBtn');
+    const cedulaCameraInput = document.getElementById('cedulaCameraInput');
+    const altAccessFeedback = document.getElementById('altAccessFeedback');
+
+    const pinForm = document.getElementById('pinForm');
+    const pinBoxes = Array.from(document.querySelectorAll('.pin-box'));
+    const pinError = document.getElementById('pinError');
+    const displayPhone = document.getElementById('displayPhone');
+    const welcomePhone = document.getElementById('welcomePhone');
+    const backToPhoneBtn = document.getElementById('backToPhoneBtn');
+    const resetFlowBtn = document.getElementById('resetFlowBtn');
+
+    let gpsApproved = false;
+    let animTimer1 = null;
+    let animTimer2 = null;
+
+    function enterApp(coordsText) {
+      gpsApproved = true;
+      gpsGate.classList.add('hidden');
+      gpsStatusBadge.classList.remove('hidden');
+      welcomeCoords.textContent = coordsText;
+      runEntranceAnimation();
+    }
+
+    function requestGpsAccess() {
+      gpsError.classList.add('hidden');
+
+      if (!('geolocation' in navigator)) {
+        gpsError.textContent = 'Este navegador o contexto no expone geolocalización GPS.';
+        gpsError.classList.remove('hidden');
+        localBypassBtn.classList.remove('hidden');
+        return;
+      }
+
+      requestGpsBtn.disabled = true;
+      requestGpsText.textContent = 'Solicitando GPS...';
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          requestGpsBtn.disabled = false;
+          requestGpsText.textContent = 'Permitir ubicación GPS';
+          const lat = pos.coords.latitude.toFixed(5);
+          const lng = pos.coords.longitude.toFixed(5);
+          enterApp(`GPS: ${lat}, ${lng}`);
+        },
+        (err) => {
+          requestGpsBtn.disabled = false;
+          requestGpsText.textContent = 'Reintentar permiso GPS';
+          localBypassBtn.classList.remove('hidden');
+          gpsError.textContent =
+            err.code === err.PERMISSION_DENIED
+              ? 'Permiso GPS denegado o bloqueado por el navegador/contexto.'
+              : 'No se pudo obtener la señal GPS. Revisa el permiso o usa la opción de prueba local.';
+          gpsError.classList.remove('hidden');
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
+    requestGpsBtn.addEventListener('click', requestGpsAccess);
+    localBypassBtn.addEventListener('click', () => enterApp('Modo prueba local sin GPS'));
+
+    function runEntranceAnimation() {
+      if (!gpsApproved) return;
+      clearTimeout(animTimer1);
+      clearTimeout(animTimer2);
+
+      wordmarkLeft.classList.remove('is-centered', 'hidden');
+      sunPortal.classList.remove('stage-form');
+      sunPortal.classList.add('stage-logo');
+      sunRaysSvg.style.opacity = '1';
+      formContent.classList.remove('visible-state');
+      formContent.classList.add('hidden-state');
+      miniBadge.classList.remove('visible-state');
+      miniBadge.classList.add('hidden-state');
+      altAccessFeedback.classList.add('hidden');
+      showStep('phone');
+
+      animTimer1 = setTimeout(() => {
+        wordmarkLeft.classList.add('is-centered');
+        animTimer2 = setTimeout(() => {
+          wordmarkLeft.classList.add('hidden');
+          sunPortal.classList.remove('stage-logo');
+          sunPortal.classList.add('stage-form');
+          sunRaysSvg.style.opacity = '0.12';
+          formContent.classList.remove('hidden-state');
+          formContent.classList.add('visible-state');
+          miniBadge.classList.remove('hidden-state');
+          miniBadge.classList.add('visible-state');
+          setTimeout(() => phoneInput.focus(), 350);
+        }, 380);
+      }, 850);
+    }
+
+    function showStep(step) {
+      stepPhone.classList.add('hidden');
+      stepPin.classList.add('hidden');
+      stepWelcome.classList.add('hidden');
+      if (step === 'phone') stepPhone.classList.remove('hidden');
+      if (step === 'pin') stepPin.classList.remove('hidden');
+      if (step === 'welcome') stepWelcome.classList.remove('hidden');
+    }
+
+    phoneInput.addEventListener('input', (e) => {
+      const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+      let formatted = digits;
+      if (digits.length > 6) {
+        formatted = `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+      } else if (digits.length > 3) {
+        formatted = `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+      } else if (digits.length > 0) {
+        formatted = `(${digits}`;
+      }
+      e.target.value = formatted;
+      phoneError.classList.add('hidden');
+    });
+
+    phoneForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const digits = phoneInput.value.replace(/\D/g, '');
+      if (digits.length !== 10) {
+        phoneError.classList.remove('hidden');
+        phoneInput.focus();
+        return;
+      }
+      const formattedFull = `+1 ${phoneInput.value}`;
+      displayPhone.textContent = formattedFull;
+      welcomePhone.textContent = formattedFull;
+      pinBoxes.forEach((b) => { b.value = ''; });
+      pinError.classList.add('hidden');
+      showStep('pin');
+      pinBoxes[0].focus();
+    });
+
+    googleLoginBtn.addEventListener('click', () => {
+      altAccessFeedback.textContent = 'Inicio rápido con Google seleccionado.';
+      altAccessFeedback.classList.remove('hidden');
+      setTimeout(() => {
+        welcomePhone.textContent = 'Google';
+        showStep('welcome');
+      }, 500);
+    });
+
+    appleLoginBtn.addEventListener('click', () => {
+      altAccessFeedback.textContent = 'Inicio rápido con Apple seleccionado.';
+      altAccessFeedback.classList.remove('hidden');
+      setTimeout(() => {
+        welcomePhone.textContent = 'Apple';
+        showStep('welcome');
+      }, 500);
+    });
+
+    cedulaCameraInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      altAccessFeedback.textContent = `Foto cargada: ${file.name}`;
+      altAccessFeedback.classList.remove('hidden');
+      setTimeout(() => {
+        welcomePhone.textContent = `Foto (${file.name})`;
+        showStep('welcome');
+      }, 600);
+    });
+
+    pinBoxes.forEach((box, idx) => {
+      box.addEventListener('input', (e) => {
+        const val = e.target.value.replace(/\D/g, '');
+        e.target.value = val.slice(-1);
+        pinError.classList.add('hidden');
+        if (val && idx < pinBoxes.length - 1) {
+          pinBoxes[idx + 1].focus();
+        }
+      });
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !box.value && idx > 0) {
+          pinBoxes[idx - 1].focus();
+        }
+      });
+    });
+
+    pinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = pinBoxes.map((b) => b.value).join('');
+      if (code.length < 4) {
+        pinError.classList.remove('hidden');
+        return;
+      }
+      showStep('welcome');
+    });
+
+    backToPhoneBtn.addEventListener('click', () => {
+      showStep('phone');
+      phoneInput.focus();
+    });
+
+    resetFlowBtn.addEventListener('click', () => {
+      phoneInput.value = '';
+      cedulaCameraInput.value = '';
+      altAccessFeedback.classList.add('hidden');
+      showStep('phone');
+      phoneInput.focus();
+    });
+
+    replayBtn.addEventListener('click', runEntranceAnimation);
+  </script>
+</body>
+</html>
